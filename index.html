@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이 도시, 어디였더라? 도시 이름 맞추기</title>
+<meta name="description" content="도시 그림을 보고 보기 4개 중에서 도시 이름을 맞히는 퀴즈예요.">
+<style>
+:root{--bg:#f4efe6;--paper:#fffdf8;--ink:#2b2a27;--sub:#7a746a;--accent:#2f5d62;--ok:#3b7d4f;--no:#b5483b;--line:#e3dccd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+.wrap{max-width:480px;margin:0 auto;padding:28px 18px 48px}
+.hidden{display:none!important}
+.eyebrow{font-size:13px;letter-spacing:.14em;color:var(--accent);text-transform:uppercase}
+h1{font-size:30px;line-height:1.25;margin:8px 0 22px}
+h1 em{font-style:normal;color:var(--accent)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:700;cursor:pointer;background:var(--accent);color:#fff;font-family:inherit;margin-top:10px}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn small{display:block;font-weight:400;font-size:13px;opacity:.85;margin-top:3px}
+.label{font-weight:700;font-size:15px;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.chip.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.progress{display:flex;justify-content:space-between;font-size:14px;color:var(--sub);margin-bottom:8px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.photo{width:100%;aspect-ratio:2/3;border-radius:16px;overflow:hidden;background:#e9e2d3}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.q{font-size:19px;font-weight:700;margin:16px 0 12px;text-align:center}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:14px 8px;font-size:16px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.opt.ok{border-color:var(--ok);background:#e6f2e9;color:var(--ok);font-weight:700}
+.opt.no{border-color:var(--no);background:#f7e4e1;color:var(--no)}
+.opt:disabled{cursor:default}
+.feedback{margin:14px 0 0;padding:14px;border-radius:14px;background:var(--paper);border:1px solid var(--line);font-size:15px;line-height:1.55}
+.score{font-size:56px;font-weight:800;color:var(--accent);text-align:center;margin:6px 0}
+.center{text-align:center}
+.list{font-size:14px;line-height:1.9;color:var(--sub)}
+.foot{font-size:13px;color:var(--sub);text-align:center;margin-top:26px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="home">
+    <div class="eyebrow">✈ City Quiz</div>
+    <h1>이 도시, 이름이 <em>뭐였더라?</em></h1>
+    <button class="btn" id="dailyBtn" disabled>오늘의 퀴즈 풀기<small id="dailySub">그림 확인 중…</small></button>
+    <div class="card" style="margin-top:14px">
+      <div class="label">1 어느 지역으로 낼까요?</div>
+      <div class="chips" id="regionChips"></div>
+      <div class="label">2 몇 문제 풀까요?</div>
+      <div class="chips" id="countChips"></div>
+      <button class="btn ghost" id="customBtn" disabled>직접 골라서 시작하기</button>
+    </div>
+    <p id="emptyMsg" class="feedback hidden">아직 도시 그림이 4장보다 적어요. img/cities 폴더에 그림을 올려 주세요.</p>
+  </section>
+
+  <section id="quiz" class="hidden">
+    <div class="progress"><span id="prog"></span><span id="scoreNow"></span></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="photo"><img id="qimg" alt="도시 그림"></div>
+    <div class="q">이 도시는 어디일까요?</div>
+    <div class="opts" id="opts"></div>
+    <div class="feedback hidden" id="feedback"></div>
+    <button class="btn hidden" id="nextBtn">다음 문제</button>
+  </section>
+
+  <section id="result" class="hidden">
+    <div class="eyebrow center">my score</div>
+    <div class="score" id="finalScore"></div>
+    <p class="center" id="finalMsg"></p>
+    <div class="card hidden" id="wrongCard">
+      <div class="label">틀린 도시</div>
+      <div class="list" id="wrongList"></div>
+    </div>
+    <button class="btn" id="retryBtn">같은 조건으로 다시</button>
+    <button class="btn ghost" id="copyBtn">결과 복사하기</button>
+    <button class="btn ghost" id="homeBtn">처음으로</button>
+  </section>
+
+  <p class="foot">도시 그림은 AI로 만든 이미지예요.<br>실제 풍경과 조금 다를 수 있어요.</p>
+</div>
+
+<script>
+/*CITIES_START*/
+const CITIES = [
+ {"id":"seoul","name":"서울","country":"대한민국","region":"asia","landmark":"경복궁과 북악산","scene":"Gyeongbokgung Palace with Bugaksan mountain behind, Seoul, South Korea"},
+ {"id":"busan","name":"부산","country":"대한민국","region":"asia","landmark":"감천문화마을","scene":"Gamcheon Culture Village, colorful hillside houses overlooking the harbor, Busan, South Korea"},
+ {"id":"tokyo","name":"도쿄","country":"일본","region":"asia","landmark":"도쿄타워","scene":"Tokyo Tower rising above the dense city skyline, Tokyo, Japan"},
+ {"id":"kyoto","name":"교토","country":"일본","region":"asia","landmark":"후시미 이나리 신사의 붉은 도리이 길","scene":"Fushimi Inari shrine path lined with red torii gates, Kyoto, Japan"},
+ {"id":"beijing","name":"베이징","country":"중국","region":"asia","landmark":"자금성","scene":"Forbidden City golden roofs and red walls seen from above, Beijing, China"},
+ {"id":"shanghai","name":"상하이","country":"중국","region":"asia","landmark":"와이탄에서 본 푸둥 스카이라인","scene":"Pudong skyline with the Oriental Pearl Tower seen from the Bund across the Huangpu River, Shanghai, China"},
+ {"id":"hongkong","name":"홍콩","country":"중국","region":"asia","landmark":"빅토리아 피크에서 본 빅토리아 항","scene":"Victoria Harbour skyline viewed from Victoria Peak, Hong Kong"},
+ {"id":"taipei","name":"타이베이","country":"대만","region":"asia","landmark":"타이베이 101","scene":"Taipei 101 tower above the city with green mountains, Taipei, Taiwan"},
+ {"id":"bangkok","name":"방콕","country":"태국","region":"asia","landmark":"짜오프라야강 옆 왓 아룬","scene":"Wat Arun temple on the bank of the Chao Phraya River, Bangkok, Thailand"},
+ {"id":"singapore","name":"싱가포르","country":"싱가포르","region":"asia","landmark":"마리나 베이 샌즈","scene":"Marina Bay Sands hotel across Marina Bay, Singapore"},
+ {"id":"hanoi","name":"하노이","country":"베트남","region":"asia","landmark":"호안끼엠 호수의 붉은 다리","scene":"Red The Huc Bridge over Hoan Kiem Lake, Hanoi, Vietnam"},
+ {"id":"agra","name":"아그라","country":"인도","region":"asia","landmark":"타지마할","scene":"Taj Mahal reflected in its long pool, Agra, India"},
+ {"id":"paris","name":"파리","country":"프랑스","region":"europe","landmark":"에펠탑","scene":"Eiffel Tower over Haussmann rooftops and the Seine, Paris, France"},
+ {"id":"london","name":"런던","country":"영국","region":"europe","landmark":"빅벤과 웨스트민스터 궁전","scene":"Big Ben and the Palace of Westminster beside the Thames, London, United Kingdom"},
+ {"id":"rome","name":"로마","country":"이탈리아","region":"europe","landmark":"콜로세움","scene":"The Colosseum ancient amphitheater, Rome, Italy"},
+ {"id":"venice","name":"베네치아","country":"이탈리아","region":"europe","landmark":"대운하와 곤돌라","scene":"Grand Canal with gondolas and old palazzos, Venice, Italy"},
+ {"id":"barcelona","name":"바르셀로나","country":"스페인","region":"europe","landmark":"사그라다 파밀리아","scene":"Sagrada Familia basilica spires above the city, Barcelona, Spain"},
+ {"id":"amsterdam","name":"암스테르담","country":"네덜란드","region":"europe","landmark":"운하와 좁고 높은 운하 주택","scene":"Canal lined with narrow gabled canal houses and bicycles, Amsterdam, Netherlands"},
+ {"id":"prague","name":"프라하","country":"체코","region":"europe","landmark":"카를교와 프라하성","scene":"Charles Bridge over the Vltava with Prague Castle on the hill, Prague, Czech Republic"},
+ {"id":"vienna","name":"빈","country":"오스트리아","region":"europe","landmark":"쇤브룬 궁전","scene":"Schonbrunn Palace and its formal gardens, Vienna, Austria"},
+ {"id":"budapest","name":"부다페스트","country":"헝가리","region":"europe","landmark":"도나우강 옆 국회의사당","scene":"Hungarian Parliament Building on the Danube River, Budapest, Hungary"},
+ {"id":"athens","name":"아테네","country":"그리스","region":"europe","landmark":"아크로폴리스와 파르테논 신전","scene":"The Acropolis with the Parthenon above the city, Athens, Greece"},
+ {"id":"lisbon","name":"리스본","country":"포르투갈","region":"europe","landmark":"언덕길을 오르는 노란 트램","scene":"Yellow vintage tram climbing a steep narrow street with tiled facades, Lisbon, Portugal"},
+ {"id":"istanbul","name":"이스탄불","country":"튀르키예","region":"europe","landmark":"아야 소피아","scene":"Hagia Sophia with its domes and minarets, Istanbul, Turkey"},
+ {"id":"reykjavik","name":"레이캬비크","country":"아이슬란드","region":"europe","landmark":"할그림스키르캬 교회","scene":"Hallgrimskirkja church above colorful rooftops, Reykjavik, Iceland"},
+ {"id":"newyork","name":"뉴욕","country":"미국","region":"americas","landmark":"자유의 여신상과 맨해튼","scene":"Statue of Liberty with the Manhattan skyline behind, New York City, USA"},
+ {"id":"sanfrancisco","name":"샌프란시스코","country":"미국","region":"americas","landmark":"금문교","scene":"Golden Gate Bridge with light fog over the bay, San Francisco, USA"},
+ {"id":"washington","name":"워싱턴 D.C.","country":"미국","region":"americas","landmark":"미국 국회의사당","scene":"United States Capitol building with its white dome, Washington D.C., USA"},
+ {"id":"toronto","name":"토론토","country":"캐나다","region":"americas","landmark":"CN 타워","scene":"CN Tower and the skyline from Lake Ontario, Toronto, Canada"},
+ {"id":"mexicocity","name":"멕시코시티","country":"멕시코","region":"americas","landmark":"소칼로 광장과 대성당","scene":"Zocalo square with the Metropolitan Cathedral, Mexico City, Mexico"},
+ {"id":"havana","name":"아바나","country":"쿠바","region":"americas","landmark":"말레콘 해안길과 클래식 자동차","scene":"Colorful classic cars on the Malecon seafront with pastel buildings, Havana, Cuba"},
+ {"id":"rio","name":"리우데자네이루","country":"브라질","region":"americas","landmark":"슈가로프산과 해변","scene":"Sugarloaf Mountain above Botafogo bay and beach, Rio de Janeiro, Brazil"},
+ {"id":"buenosaires","name":"부에노스아이레스","country":"아르헨티나","region":"americas","landmark":"라 보카의 알록달록한 집","scene":"Brightly painted corrugated houses of Caminito in La Boca, Buenos Aires, Argentina"},
+ {"id":"cusco","name":"쿠스코","country":"페루","region":"americas","landmark":"아르마스 광장과 대성당","scene":"Plaza de Armas with the cathedral and Andes hills, Cusco, Peru"},
+ {"id":"cairo","name":"카이로","country":"이집트","region":"africa_me","landmark":"기자 피라미드 (카이로 근교)","scene":"Great Pyramids of Giza at the edge of the desert near Cairo, Egypt"},
+ {"id":"dubai","name":"두바이","country":"아랍에미리트","region":"africa_me","landmark":"부르즈 할리파","scene":"Burj Khalifa towering over the downtown skyline, Dubai, United Arab Emirates"},
+ {"id":"doha","name":"도하","country":"카타르","region":"africa_me","landmark":"코니시에서 본 웨스트베이 고층 빌딩","scene":"West Bay skyscrapers seen across the bay from the Corniche with a wooden dhow boat, Doha, Qatar"},
+ {"id":"marrakech","name":"마라케시","country":"모로코","region":"africa_me","landmark":"제마 엘프나 광장과 쿠투비아 모스크","scene":"Jemaa el-Fnaa square with the Koutoubia minaret, Marrakech, Morocco"},
+ {"id":"capetown","name":"케이프타운","country":"남아프리카공화국","region":"africa_me","landmark":"테이블 마운틴","scene":"Flat-topped Table Mountain above the city and harbor, Cape Town, South Africa"},
+ {"id":"sydney","name":"시드니","country":"오스트레일리아","region":"oceania","landmark":"오페라하우스와 하버브리지","scene":"Sydney Opera House and Harbour Bridge on the harbor, Sydney, Australia"},
+ {"id":"melbourne","name":"멜버른","country":"오스트레일리아","region":"oceania","landmark":"플린더스 스트리트역","scene":"Flinders Street Station with its domes and a passing tram, Melbourne, Australia"},
+ {"id":"auckland","name":"오클랜드","country":"뉴질랜드","region":"oceania","landmark":"스카이 타워와 항구","scene":"Sky Tower above the harbor full of sailboats, Auckland, New Zealand"},
+ {"id":"queenstown","name":"퀸스타운","country":"뉴질랜드","region":"oceania","landmark":"와카티푸 호수와 리마커블스 산맥","scene":"Lake Wakatipu with the Remarkables mountain range behind the small town, Queenstown, New Zealand"}
+];
+/*CITIES_END*/
+
+const REGIONS = [
+  {key:'all',label:'전체'},{key:'asia',label:'아시아'},{key:'europe',label:'유럽'},
+  {key:'americas',label:'아메리카'},{key:'africa_me',label:'아프리카·중동'},{key:'oceania',label:'오세아니아'}
+];
+const COUNTS = [10, 20, 30];
+const IMG = id => `img/cities/${id}.webp`;
+const $ = s => document.querySelector(s);
+
+let READY = [];
+let pickRegion = 'all', pickCount = 10, state = null;
+
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function todayKST(){return new Date(Date.now()+9*3600e3).toISOString().slice(0,10)}
+function show(id){['home','quiz','result'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));window.scrollTo(0,0)}
+
+function hasImage(c){
+  return new Promise(res=>{
+    const im=new Image(); const t=setTimeout(()=>res(false),8000);
+    im.onload=()=>{clearTimeout(t);res(true)}; im.onerror=()=>{clearTimeout(t);res(false)};
+    im.src=IMG(c.id);
+  });
+}
+
+function chips(el,items,key,label,cur,onPick){
+  el.innerHTML='';
+  items.forEach(it=>{
+    const b=document.createElement('button');
+    b.className='chip'+(key(it)===cur?' on':''); b.textContent=label(it);
+    b.onclick=()=>{onPick(key(it));chips(el,items,key,label,key(it),onPick)};
+    el.appendChild(b);
+  });
+}
+
+function buildQuestions(list,n,r){
+  return shuffle(list,r).slice(0,n).map(ans=>{
+    const same=shuffle(READY.filter(c=>c.id!==ans.id&&c.region===ans.region),r);
+    const other=shuffle(READY.filter(c=>c.region!==ans.region),r);
+    return {ans,opts:shuffle([ans,...[...same,...other].slice(0,3)],r)};
+  });
+}
+
+function start(mode){
+  const list = mode==='daily' ? READY : READY.filter(c=>pickRegion==='all'||c.region===pickRegion);
+  const r = mode==='daily' ? rng(parseInt(todayKST().replace(/-/g,''),10)) : Math.random;
+  if (READY.length<4 || !list.length){ $('#emptyMsg').classList.remove('hidden'); return; }
+  const n=Math.min(mode==='daily'?10:pickCount,list.length);
+  state={mode,qs:buildQuestions(list,n,r),i:0,score:0,wrong:[]};
+  show('quiz'); showQ();
+}
+
+function showQ(){
+  const q=state.qs[state.i], total=state.qs.length;
+  $('#prog').textContent=`${state.i+1} / ${total}`;
+  $('#scoreNow').textContent=`맞힌 수 ${state.score}`;
+  $('#bar').style.width=(state.i/total*100)+'%';
+  $('#qimg').src=IMG(q.ans.id);
+  const box=$('#opts'); box.innerHTML='';
+  q.opts.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='opt'; b.textContent=c.name; b.onclick=()=>pick(b,c);
+    box.appendChild(b);
+  });
+  $('#feedback').classList.add('hidden'); $('#nextBtn').classList.add('hidden');
+}
+
+function pick(btn,c){
+  const q=state.qs[state.i], right=c.id===q.ans.id;
+  document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.textContent===q.ans.name)b.classList.add('ok')});
+  if(right) state.score++; else {btn.classList.add('no');state.wrong.push(q.ans)}
+  $('#scoreNow').textContent=`맞힌 수 ${state.score}`;
+  const fb=$('#feedback');
+  fb.innerHTML=`${right?'정답이에요!':'아쉬워요.'} <b>${q.ans.name}</b> (${q.ans.country})<br>그림 속 장소: ${q.ans.landmark}`;
+  fb.classList.remove('hidden');
+  const nb=$('#nextBtn'); nb.textContent=state.i===state.qs.length-1?'결과 보기':'다음 문제'; nb.classList.remove('hidden');
+}
+
+function next(){ state.i++; state.i<state.qs.length ? showQ() : finish(); }
+
+function finish(){
+  const n=state.qs.length,s=state.score,p=s/n;
+  $('#finalScore').textContent=`${s} / ${n}`;
+  $('#finalMsg').textContent=p===1?'전부 맞혔어요! 세계 여행 고수예요.':p>=.7?'여행 좀 다녀 보셨군요!':p>=.4?'절반쯤 맞혔어요. 한 번 더 해 볼까요?':'다음 여행지를 고를 때 참고해 보세요!';
+  $('#wrongCard').classList.toggle('hidden',!state.wrong.length);
+  $('#wrongList').innerHTML=state.wrong.map(c=>`${c.name} (${c.country}) · ${c.landmark}`).join('<br>');
+  show('result');
+}
+
+async function copyResult(){
+  const label=state.mode==='daily'?`오늘의 퀴즈 ${todayKST()}`:'도시 이름 맞추기';
+  const text=`✈ ${label} ${state.score}/${state.qs.length}\n${location.origin}${location.pathname}`;
+  try{await navigator.clipboard.writeText(text);$('#copyBtn').textContent='복사했어요!'}
+  catch(e){prompt('아래 내용을 복사하세요',text)}
+  setTimeout(()=>$('#copyBtn').textContent='결과 복사하기',1500);
+}
+
+async function init(){
+  chips($('#regionChips'),REGIONS,r=>r.key,r=>r.label,pickRegion,k=>pickRegion=k);
+  chips($('#countChips'),COUNTS,c=>c,c=>`${c}문제`,pickCount,k=>pickCount=k);
+  $('#dailyBtn').onclick=()=>start('daily');
+  $('#customBtn').onclick=()=>start('custom');
+  $('#nextBtn').onclick=next;
+  $('#retryBtn').onclick=()=>start(state.mode);
+  $('#copyBtn').onclick=copyResult;
+  $('#homeBtn').onclick=()=>show('home');
+
+  const ok=await Promise.all(CITIES.map(hasImage));
+  READY=CITIES.filter((c,i)=>ok[i]);
+  $('#dailySub').textContent=`매일 바뀌는 10문제 · 도시 ${READY.length}곳`;
+  $('#dailyBtn').disabled=false; $('#customBtn').disabled=false;
+  if(READY.length<4) $('#emptyMsg').classList.remove('hidden');
+}
+init();
+</script>
+</body>
+</html>
